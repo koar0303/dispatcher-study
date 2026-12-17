@@ -200,7 +200,7 @@ h2{font-size:clamp(26px,4vw,42px);line-height:1.12;margin:7px 0 8px;letter-spaci
 .explain b{display:inline-block;margin-right:6px;color:var(--accent)}
 .badge.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 @media(max-width:760px){.subject-tabs{grid-template-columns:repeat(3,1fr)}}
-.q-figure{margin:10px 0 14px;background:#fff;border-radius:10px;padding:6px;max-width:560px}.q-figure svg{display:block;width:100%;height:auto}</style>
+.q-figure{margin:10px 0 14px;background:#fff;border-radius:10px;padding:6px;max-width:560px}.q-figure svg{display:block;width:100%;height:auto}.askbox{margin-top:12px;display:grid;gap:8px}.askbox textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;resize:vertical}</style>
 </head>
 <body><div id="askDlg" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="background:var(--panel,#1e1e24);color:inherit;max-width:420px;width:100%;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><p id="askTxt" style="margin:0 0 18px;white-space:pre-line;font-size:16px;line-height:1.5"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="askNo" type="button" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #888;background:transparent;color:inherit;font-size:16px">취소</button><button id="askYes" type="button" style="min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#2f6fed;color:#fff;font-size:16px">확인</button></div></div></div>
 <script>
@@ -381,7 +381,7 @@ function renderQuiz(){
         let cls="option";if(ans){if(i===q.answerIndex)cls+=" correct";if(i===ans.selected&&i!==q.answerIndex)cls+=" wrong"}
         return `<button class="${cls}" ${ans?"disabled":""} onclick="answerQuestion(${i})"><span class="num">${label(i)}</span><span>${esc(o)}</span></button>`
       }).join("")}</div>
-      ${ans?`<div class="feedback ${ans.correct?"good":"bad"}"><div class="feedback-head">${ans.correct?"정답입니다.":"오답입니다."} 정답은 ${correctLabel}번입니다.</div>${q.explanation?`<div class="explain"><b>해설</b> ${esc(q.explanation)}</div>`:""}</div>`:""}
+      ${ans?`<div class="feedback ${ans.correct?"good":"bad"}"><div class="feedback-head">${ans.correct?"정답입니다.":"오답입니다."} 정답은 ${correctLabel}번입니다.</div>${q.explanation?`<div class="explain"><b>해설</b> ${esc(q.explanation)}</div>`:""}<div class="askbox"><textarea id="askQ" rows="2" placeholder="해설을 보고 더 궁금한 점을 적어 보세요. 예: 이거 왜 이래?"></textarea><div class="inline"><button class="btn small" onclick="askClaude('${id}')">Claude에게 물어보기</button><button class="btn small" onclick="copyAsk('${id}')">질문 복사</button></div></div></div>`:""}
       <div class="quiz-actions">
         <div class="inline"><button class="btn small unsure ${p.unsure?"active":""}" onclick="toggleUnsure('${id}')">${p.unsure?"★ 헷갈림 표시됨":"☆ 헷갈림 표시"}</button><button class="btn small bad" onclick="deleteCurrent()">문제 삭제</button></div>
         <div class="right"><button class="btn" onclick="prevQuestion()" ${ses.index===0?"disabled":""}>이전</button><button class="btn primary" onclick="nextQuestion()" ${!ans?"disabled":""}>${ses.index===ses.queue.length-1?"결과 보기":"다음"}</button></div>
@@ -525,7 +525,7 @@ function importBackup(file){
 }
 async function resetProgress(){if(!await ask("정답률, 오답, 헷갈림과 현재 학습 위치를 모두 초기화할까요?"))return;state.progress={};state.session=null;state.lastResult=null;save();toast("학습 기록을 초기화했습니다.");renderSettings()}
 async function factoryReset(){if(!await ask("테마와 학습 기록을 초기화할까요? 영구 삭제된 문제는 유지됩니다."))return;const permanentlyDeleted=[...state.deleted];try{localStorage.removeItem(STORAGE_KEY)}catch(e){};state=defaultState();state.deleted=permanentlyDeleted;save();document.documentElement.dataset.theme="dark";toast("학습 데이터를 초기화했습니다.");showView("dashboard")}
-document.addEventListener("keydown",e=>{
+document.addEventListener("keydown",e=>{if(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName))return;
   if(currentView!=="quiz"||!state.session)return;
   const q=QMAP.get(state.session.queue[state.session.index]),answered=state.session.answers[q.id];
   if(!answered&&/^[1-9]$/.test(e.key)){const i=Number(e.key)-1;if(i<q.options.length)answerQuestion(i)}
@@ -565,5 +565,12 @@ window.cloudSave=()=>{if(!ref)return;clearTimeout(timer);timer=setTimeout(push,1
 })();
 }
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script></body>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script><script>
+function askText(id){const q=QMAP.get(id),a=state.session&&state.session.answers[id];const L=["①","②","③","④","⑤"];
+const mine=(document.getElementById("askQ")||{}).value||"";
+return `운항관리사 필기시험(${q.subjectName}) 공부 중인데 이 문제에 대해 궁금한 게 있어.\n\n[문제] ${q.question}\n[보기]\n${q.options.map((o,i)=>L[i]+" "+o).join("\n")}\n[정답] ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a&&!a.correct?`\n[내가 고른 답] ${L[a.selected]} ${q.options[a.selected]}`:""}\n[해설] ${q.explanation||"없음"}\n\n[질문] ${mine.trim()||"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘."}`}
+function askClaude(id){const t=askText(id);const u="https://claude.ai/new?q="+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u}
+async function copyAsk(id){try{await navigator.clipboard.writeText(askText(id));toast("질문을 복사했어요. Claude 앱에 붙여 넣으세요.")}catch(e){toast("복사하지 못했어요.")}}
+</script>
+</body>
 </html>
