@@ -604,6 +604,38 @@ const ASK_RULES=`당신은 한국 운항관리사 필기시험을 준비하는 �
 const ASK_LECTURE=`
 - 학생이 수업에서 쓰는 항공통신 강의자료가 있습니다. 아래 정리본을 먼저 보고, 부족하면 도구로 본문을 찾으세요. 근거를 찾으면 답 끝에 "강의자료 VOL 2 89쪽"처럼 적고, 없으면 강의자료에서 찾지 못했다고 하세요. 본문의 짧거나 깨진 글자는 필기가 잘못 인식된 것이니 근거로 쓰지 마세요.`;
 const ASK_ERR={cancelled:"멈췄어요.",not_granted:"Claude 사용이 허용되지 않았어요. 페이지를 새로 열고 다시 물어보면서 허용을 눌러 주세요.",rate_limited:"지금은 사용 한도에 걸렸어요. 잠시 뒤에 다시 물어봐 주세요.",session_expired:"Claude에 다시 로그인한 뒤 물어봐 주세요.",sampling_disabled:"이 계정에서는 Claude 답변을 쓸 수 없어요.",refused:"이 질문에는 답하지 못했어요. 질문을 바꿔서 다시 물어봐 주세요."};
+const ASK_OTHERS=`
+- 이 앱의 다른 문제도 볼 수 있습니다. 아래에 비슷한 문제와 학생이 최근에 푼 문제가 있고, searchQuestions 도구가 있으면 전체 문제에서 더 찾을 수 있습니다. 학생이 다른 문제를 말하거나 비슷한 용어를 헷갈려 하면 해당 문제를 찾아 "항공무선통신 114번"처럼 번호를 밝히고, 두 문제가 어떻게 다른지와 구별하는 요령을 비교해 주세요. 관련 없는 문제는 언급하지 마세요. 앞선 대화에서 다른 문제를 모른다고 했더라도 이제는 볼 수 있습니다.`;
+let askIdx=null;
+function askTokens(t){
+  const out=new Set();
+  (String(t||"").toLowerCase().match(/[a-z0-9.]+|[가-힣]+/g)||[]).forEach(w=>{if(/[가-힣]/.test(w)){for(let i=0;i<w.length-1;i++)out.add(w.slice(i,i+2))}else if(w.length>1)out.add(w.replace(/\.+$/,""))});
+  return out;
+}
+function askIndex(){
+  if(askIdx)return askIdx;
+  const df=new Map(),items=QUESTIONS.map(q=>{const t=askTokens([q.question,...q.options,q.explanation].join(" "));t.forEach(w=>df.set(w,(df.get(w)||0)+1));return{q,t}});
+  const idf=w=>df.has(w)?Math.log(QUESTIONS.length/df.get(w)):0;
+  items.forEach(x=>{let n=0;x.t.forEach(w=>n+=idf(w)**2);x.n=Math.sqrt(n)||1});
+  return askIdx={items,idf};
+}
+function findQuestions(text,opt={}){
+  const {items,idf}=askIndex(),t=askTokens(text);
+  return items.filter(x=>x.q.id!==opt.not&&!isDeleted(x.q.id)).map(x=>{let n=0;t.forEach(w=>{if(x.t.has(w))n+=idf(w)**2});return{q:x.q,n:n/x.n*(x.q.subject===opt.subject?1.2:1)}})
+    .filter(r=>r.n>0).sort((a,b)=>b.n-a.n).slice(0,opt.limit||8).map(r=>r.q);
+}
+function askBrief(q){
+  const a=state.session&&state.session.answers[q.id],p=state.progress[q.id],L=["①","②","③","④","⑤"];
+  return `${q.subjectName} ${q.number}번: ${q.question}\n보기: ${q.options.map((o,i)=>L[i]+" "+o).join(" / ")}\n정답: ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a?`\n학생이 고른 답: ${L[a.selected]} ${q.options[a.selected]}`:p&&p.wrongFlag?"\n학생이 전에 틀린 문제":""}\n해설: ${q.explanation||"없음"}`;
+}
+function askRelated(id,question){
+  const q=QMAP.get(id),pick=new Map();
+  findQuestions([q.question,...q.options].join(" "),{not:id,subject:q.subject,limit:8}).forEach(x=>pick.set(x.id,x));
+  findQuestions(question,{not:id,subject:q.subject,limit:4}).forEach(x=>pick.set(x.id,x));
+  const recent=Object.entries((state.session&&state.session.answers)||{}).filter(([k])=>k!==id&&!pick.has(k)&&QMAP.has(k)).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,5).map(([k])=>QMAP.get(k));
+  return `[비슷한 다른 문제]\n${[...pick.values()].map(askBrief).join("\n\n")||"없음"}${recent.length?`\n\n[최근에 푼 문제]\n${recent.map(askBrief).join("\n\n")}`:""}`;
+}
+const questionTool={name:"searchQuestions",description:"이 앱의 전체 문제(5과목)에서 낱말로 비슷한 문제를 찾습니다. 맞는 문제 최대 8개의 과목, 번호, 질문, 보기, 정답, 해설, 학생이 고른 답을 돌려줍니다.",inputSchema:{type:"object",properties:{query:{type:"string",description:"찾을 용어나 문장. 예: RADAR SERVICE TERMINATED"}},required:["query"]},execute:i=>{const r=findQuestions(i.query,{limit:8});return r.length?r.map(askBrief).join("\n\n"):"맞는 문제가 없습니다."}};
 function askFmt(t){return esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>")}
 function askPanel(id){
   const busy=askBusy===id;
@@ -638,14 +670,14 @@ async function askHere(id){
   askBusy=id;askCtl=new AbortController();askDraw(id);
   try{
     const sample=await askSample;if(!sample)throw{code:"unavailable"};
-    let head=ASK_RULES,tools=null;
+    let head=ASK_RULES+ASK_OTHERS;const lim=await sample.limits().catch(()=>null),canTool=!!(lim&&lim.tools),tools=canTool?[questionTool]:[];
     if(q.subject==="rc"){
       const lec=await loadLecture();
-      if(lec){const lim=await sample.limits().catch(()=>null);head+=ASK_LECTURE+"\n\n[강의자료 정리본]\n"+lec.note;if(lim&&lim.tools&&lec.pages.length)tools=lectureTools(lec.pages)}
+      if(lec){head+=ASK_LECTURE+"\n\n[강의자료 정리본]\n"+lec.note;if(canTool&&lec.pages.length)tools.push(...lectureTools(lec.pages))}
     }
-    head+="\n\n"+askContext(id);
+    head+="\n\n"+askRelated(id,question)+"\n\n[지금 학생이 보는 문제]\n"+askContext(id);
     const opts={cache:false,signal:askCtl.signal,onText:({text})=>{reply.content=text;delete reply.note;askDraw(id)}};
-    if(tools)opts.tools=tools;
+    if(tools.length)opts.tools=tools;
     const r=await sample([{role:"user",content:head},...past,{role:"user",content:"[질문] "+question}],opts);
     reply.content=r.text;delete reply.note;if(r.truncated)reply.note="답이 길어서 중간에 끊겼어요.";
   }catch(e){
