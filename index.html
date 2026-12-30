@@ -608,7 +608,7 @@ function askFmt(t){return esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>")}
 function askPanel(id){
   const busy=askBusy===id;
   return `<div class="askbox"><div id="askLog" class="ask-log" data-id="${id}" aria-live="polite">${askLogHtml(id)}</div>
-    <textarea id="askQ" rows="2" oninput="askDraft('${id}',this.value)" placeholder="해설을 보고 더 궁금한 점을 적어 보세요. 예: 이거 왜 이래?">${esc(askData.draft[id]||"")}</textarea>
+    <textarea id="askQ" rows="2" oninput="askDraft('${id}',this.value)"${askInline?` enterkeyhint="send" onkeydown="askShift=event.shiftKey" onbeforeinput="askEnter(event,'${id}')"`:""} placeholder="해설을 보고 더 궁금한 점을 적어 보세요. ${askInline?"엔터를 누르면 바로 물어봐요.":"예: 이거 왜 이래?"}">${esc(askData.draft[id]||"")}</textarea>
     <div class="inline">${askInline?`<button id="askGo" class="btn small" onclick="${busy?"askStop()":`askHere('${id}')`}">${busy?"멈추기":"바로 물어보기"}</button>`:`<button class="btn small" onclick="askClaude('${id}')">Claude에게 물어보기</button>`}<button class="btn small" onclick="copyAsk('${id}')">질문 복사</button></div></div>`;
 }
 function askLogHtml(id){return (askData.log[id]||[]).map(m=>`<div class="ask-msg ${m.role==="user"?"me":"ai"}">${askFmt(m.content||"")}${m.note?`<small>${esc(m.note)}</small>`:""}</div>`).join("")}
@@ -618,6 +618,13 @@ function askDraw(id){
   const b=document.getElementById("askGo"),busy=askBusy===id;if(b){b.textContent=busy?"멈추기":"바로 물어보기";b.onclick=busy?askStop:()=>askHere(id)}
 }
 function askDraft(id,v){if(v)askData.draft[id]=v;else delete askData.draft[id];askSave()}
+/* 엔터로 보내기. 줄바꿈이 실제로 들어가려는 순간(beforeinput)에 잡아서, 한글 조합을 끝내는 엔터에도 마지막 글자가 빠지지 않습니다. Shift+엔터는 줄바꿈. */
+let askShift=false;
+function askEnter(e,id){
+  if(!/^insert(LineBreak|Paragraph)$/.test(e.inputType)||askShift)return;
+  e.preventDefault();
+  const box=e.target;setTimeout(()=>{if(box.isConnected&&box.value.trim())askHere(id)},0);
+}
 function askStop(){if(askCtl)askCtl.abort()}
 async function askHere(id){
   if(askBusy){toast("앞 질문에 답하는 중이에요.");return}
