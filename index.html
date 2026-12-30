@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>운항관리사 필기 5과목 통합</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="운항관리사"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="claude:search" content="운항관리사 필기시험 대비 문제 풀이 앱입니다. 항공기상, 항공무선통신, 항행안전시설, 항공기, 항공법규 다섯 과목을 탭으로 골라 객관식 문제를 풀고 정답과 해설을 확인합니다. 오답과 헷갈린 문제를 다시 풀 수 있는 기출 문제집 형태입니다.">
+<meta name="claude:search" content="운항관리사 필기시험 대비 문제 풀이 앱입니다. 항공기상, 항공무선통신, 항행안전시설, 항공기, 항공법규 다섯 과목을 탭으로 골라 객관식 문제를 풀고 정답과 해설을 확인합니다. 오답과 헷갈린 문제를 다시 풀 수 있는 기출 문제집 형태입니다. 해설 아래에서 궁금한 점을 물으면 그 자리에서 답을 볼 수 있습니다.">
 <style>
 :root{
   --bg:#07111f;--panel:#0d1b2d;--panel2:#12243a;--panel3:#18304b;
@@ -200,7 +200,7 @@ h2{font-size:clamp(26px,4vw,42px);line-height:1.12;margin:7px 0 8px;letter-spaci
 .explain b{display:inline-block;margin-right:6px;color:var(--accent)}
 .badge.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
 @media(max-width:760px){.subject-tabs{grid-template-columns:repeat(3,1fr)}}
-.q-figure{margin:10px 0 14px;background:#fff;border-radius:10px;padding:6px;max-width:560px}.q-figure svg{display:block;width:100%;height:auto}.askbox{margin-top:12px;display:grid;gap:8px}.askbox textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;resize:vertical}</style>
+.q-figure{margin:10px 0 14px;background:#fff;border-radius:10px;padding:6px;max-width:560px}.q-figure svg{display:block;width:100%;height:auto}.askbox{margin-top:12px;display:grid;gap:8px}.askbox textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;resize:vertical}.ask-log{display:grid;gap:8px}.ask-log:empty{display:none}.ask-msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:10px 13px;border-radius:12px}.ask-msg.me{justify-self:end;max-width:85%;background:var(--panel3)}.ask-msg.ai{background:var(--panel);border:1px solid var(--line)}.ask-msg small{display:block;color:var(--muted)}</style>
 </head>
 <body><div id="askDlg" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="background:var(--panel,#1e1e24);color:inherit;max-width:420px;width:100%;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><p id="askTxt" style="margin:0 0 18px;white-space:pre-line;font-size:16px;line-height:1.5"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button id="askNo" type="button" style="min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #888;background:transparent;color:inherit;font-size:16px">취소</button><button id="askYes" type="button" style="min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#2f6fed;color:#fff;font-size:16px">확인</button></div></div></div>
 <script>
@@ -381,7 +381,7 @@ function renderQuiz(){
         let cls="option";if(ans){if(i===q.answerIndex)cls+=" correct";if(i===ans.selected&&i!==q.answerIndex)cls+=" wrong"}
         return `<button class="${cls}" ${ans?"disabled":""} onclick="answerQuestion(${i})"><span class="num">${label(i)}</span><span>${esc(o)}</span></button>`
       }).join("")}</div>
-      ${ans?`<div class="feedback ${ans.correct?"good":"bad"}"><div class="feedback-head">${ans.correct?"정답입니다.":"오답입니다."} 정답은 ${correctLabel}번입니다.</div>${q.explanation?`<div class="explain"><b>해설</b> ${esc(q.explanation)}</div>`:""}<div class="askbox"><textarea id="askQ" rows="2" placeholder="해설을 보고 더 궁금한 점을 적어 보세요. 예: 이거 왜 이래?"></textarea><div class="inline"><button class="btn small" onclick="askClaude('${id}')">Claude에게 물어보기</button><button class="btn small" onclick="copyAsk('${id}')">질문 복사</button></div></div></div>`:""}
+      ${ans?`<div class="feedback ${ans.correct?"good":"bad"}"><div class="feedback-head">${ans.correct?"정답입니다.":"오답입니다."} 정답은 ${correctLabel}번입니다.</div>${q.explanation?`<div class="explain"><b>해설</b> ${esc(q.explanation)}</div>`:""}${askPanel(id)}</div>`:""}
       <div class="quiz-actions">
         <div class="inline"><button class="btn small unsure ${p.unsure?"active":""}" onclick="toggleUnsure('${id}')">${p.unsure?"★ 헷갈림 표시됨":"☆ 헷갈림 표시"}</button><button class="btn small bad" onclick="deleteCurrent()">문제 삭제</button></div>
         <div class="right"><button class="btn" onclick="prevQuestion()" ${ses.index===0?"disabled":""}>이전</button><button class="btn primary" onclick="nextQuestion()" ${!ans?"disabled":""}>${ses.index===ses.queue.length-1?"결과 보기":"다음"}</button></div>
@@ -501,9 +501,10 @@ function renderSettings(){
     <div class="page-head"><div><div class="eyebrow">SETTINGS</div><h2>설정</h2><p class="sub">화면 테마와 학습 기록을 관리합니다.</p></div></div>
     <div class="settings-grid">
       <section class="card setting"><h3>화면 테마</h3><p>현재 테마: <b>${state.theme==="dark"?"다크":"라이트"}</b></p><button class="btn" onclick="toggleTheme()">테마 전환</button></section>
+      ${moveCard()}
       <section class="card setting"><h3>학습 기록 초기화</h3><p>영구 삭제된 문제는 유지하고 정답률, 오답, 헷갈림, 현재 세션만 초기화합니다.</p><button class="btn bad" onclick="resetProgress()">학습 기록 초기화</button></section>
       <section class="card setting"><h3>전체 초기화</h3><p>테마를 포함한 모든 로컬 데이터를 삭제하고 최초 상태로 되돌립니다.</p><button class="btn bad" onclick="factoryReset()">전체 데이터 초기화</button></section>
-      <section class="card setting"><h3>프로그램 정보</h3><p>버전 ${APP_VERSION}<br>전체 1183문항(5과목) · 현재 과목 활성 ${s.active}문항<br>외부 서버 연결 없이 단일 HTML 파일로 동작합니다.</p></section>
+      <section class="card setting"><h3>프로그램 정보</h3><p>버전 ${APP_VERSION}<br>전체 1183문항(5과목) · 현재 과목 활성 ${s.active}문항</p></section>
     </div>
     <div class="notice" style="margin-top:16px">삭제한 문제는 프로그램에서 복원할 수 없습니다. 삭제 전에 문제 번호와 내용을 확인하세요.</div>`;
 }
@@ -546,7 +547,7 @@ window.cloudSave=()=>{if(!ref)return;clearTimeout(timer);timer=setTimeout(push,1
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
     if(!db||!user)return;
     const id=await user.id();if(!id)return;
-    const r=db.doc("data/users/"+id+"/app/state");
+    const r=db.doc("data/users/"+id+"/state");
     const snap=await r.get();
     if(snap.exists){
       const d=snap.data();
@@ -566,11 +567,112 @@ window.cloudSave=()=>{if(!ref)return;clearTimeout(timer);timer=setTimeout(push,1
 }
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script><script>
-function askText(id){const q=QMAP.get(id),a=state.session&&state.session.answers[id];const L=["①","②","③","④","⑤"];
-const mine=(document.getElementById("askQ")||{}).value||"";
-return `운항관리사 필기시험(${q.subjectName}) 공부 중인데 이 문제에 대해 궁금한 게 있어.\n\n[문제] ${q.question}\n[보기]\n${q.options.map((o,i)=>L[i]+" "+o).join("\n")}\n[정답] ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a&&!a.correct?`\n[내가 고른 답] ${L[a.selected]} ${q.options[a.selected]}`:""}\n[해설] ${q.explanation||"없음"}\n\n[질문] ${mine.trim()||"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘."}`}
+/* 해설 아래에서 바로 묻고 답을 받는 칸. claude.ai 페이지에서만 답이 오고, 그 밖에서는 기존처럼 claude.ai로 보냅니다. */
+const ASK_KEY="dispatcher-ask-v1";
+let askData={log:{},draft:{}},askCtl=null,askBusy=null;
+try{askData={...askData,...JSON.parse(localStorage.getItem(ASK_KEY)||"{}")}}catch(e){}
+Object.values(askData.log).forEach(l=>l.forEach(m=>{if(m.note==="생각하는 중이에요…")m.note="답이 오기 전에 화면이 닫혔어요. 다시 물어봐 주세요."}));
+function askSave(){try{localStorage.setItem(ASK_KEY,JSON.stringify(askData))}catch(e){}}
+const askInline=!!(window.claude&&claude.use);
+const askSample=askInline?claude.use("sample").catch(()=>null):Promise.resolve(null);
+let askLecture=null;
+function loadLecture(){
+  return askLecture||(askLecture=(async()=>{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    const uid=db&&user&&await user.id();if(!uid)return null;
+    const docs=await Promise.all(["lecnote","lec1","lec2","lec3","lec4"].map(n=>db.doc("data/users/"+uid+"/"+n).get()));
+    if(!docs[0].exists)return null;
+    const pages=[];
+    docs.slice(1).forEach(d=>{if(d.exists){const v=d.data();v.pages.forEach(p=>pages.push({vol:v.vol,page:p.p,text:p.t}))}});
+    return{note:docs[0].data().text,pages};
+  })().catch(()=>{askLecture=null;return null}));
+}
+function searchPages(pages,query){
+  const terms=[...new Set(String(query||"").toLowerCase().split(/[\s,.;:()→"']+/).filter(t=>t.length>1))];
+  return pages.map(p=>{const low=p.text.toLowerCase();let hit=0,at=-1;terms.forEach(t=>{const i=low.indexOf(t);if(i>=0){hit+=1+Math.min(3,low.split(t).length-1)*.1;if(at<0||i<at)at=i}});return{p,hit,at}})
+    .filter(r=>r.hit>0).sort((a,b)=>b.hit-a.hit).slice(0,5)
+    .map(r=>({vol:r.p.vol,page:r.p.page,text:r.p.text.slice(Math.max(0,r.at-200),r.at+700)}));
+}
+function lectureTools(pages){return[
+  {name:"searchLecture",description:"항공통신 강의자료(VOL 1~4)에서 낱말로 쪽을 찾습니다. 가장 많이 맞는 쪽 최대 5개의 vol, page(PDF 쪽), 본문 일부를 돌려줍니다.",inputSchema:{type:"object",properties:{query:{type:"string",description:"찾을 핵심 낱말, 띄어쓰기로 구분"}},required:["query"]},execute:i=>{const r=searchPages(pages,i.query);return r.length?r:"맞는 쪽이 없습니다."}},
+  {name:"readLecturePage",description:"강의자료 한 쪽의 본문 전체를 돌려줍니다.",inputSchema:{type:"object",properties:{vol:{type:"integer"},page:{type:"integer"}},required:["vol","page"]},execute:i=>{const p=pages.find(p=>p.vol===Number(i.vol)&&p.page===Number(i.page));if(!p)throw new Error("그런 쪽이 없습니다.");return p.text.slice(0,6000)}}
+]}
+const ASK_RULES=`당신은 한국 운항관리사 필기시험을 준비하는 학생을 돕는 선생님입니다. 아래 문제에 대한 학생의 질문에 한국어 존댓말로 쉽고 짧게 답하세요.
+- 질문에 대한 답부터 말하고, 보통 3~8문장으로 끝내세요. 필요하면 "- " 목록을 쓰고, 제목·표·코드 서식은 쓰지 마세요.
+- 앱의 정답이나 해설이 틀렸다고 판단되면 숨기지 말고 이유와 함께 말하세요. 확실하지 않은 내용은 확실하지 않다고 말하세요.
+- 법령 조항이나 쪽수를 지어내지 마세요.`;
+const ASK_LECTURE=`
+- 학생이 수업에서 쓰는 항공통신 강의자료가 있습니다. 아래 정리본을 먼저 보고, 부족하면 도구로 본문을 찾으세요. 근거를 찾으면 답 끝에 "강의자료 VOL 2 89쪽"처럼 적고, 없으면 강의자료에서 찾지 못했다고 하세요. 본문의 짧거나 깨진 글자는 필기가 잘못 인식된 것이니 근거로 쓰지 마세요.`;
+const ASK_ERR={cancelled:"멈췄어요.",not_granted:"Claude 사용이 허용되지 않았어요. 페이지를 새로 열고 다시 물어보면서 허용을 눌러 주세요.",rate_limited:"지금은 사용 한도에 걸렸어요. 잠시 뒤에 다시 물어봐 주세요.",session_expired:"Claude에 다시 로그인한 뒤 물어봐 주세요.",sampling_disabled:"이 계정에서는 Claude 답변을 쓸 수 없어요.",refused:"이 질문에는 답하지 못했어요. 질문을 바꿔서 다시 물어봐 주세요."};
+function askFmt(t){return esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>")}
+function askPanel(id){
+  const busy=askBusy===id;
+  return `<div class="askbox"><div id="askLog" class="ask-log" data-id="${id}" aria-live="polite">${askLogHtml(id)}</div>
+    <textarea id="askQ" rows="2" oninput="askDraft('${id}',this.value)" placeholder="해설을 보고 더 궁금한 점을 적어 보세요. 예: 이거 왜 이래?">${esc(askData.draft[id]||"")}</textarea>
+    <div class="inline">${askInline?`<button id="askGo" class="btn small" onclick="${busy?"askStop()":`askHere('${id}')`}">${busy?"멈추기":"바로 물어보기"}</button>`:`<button class="btn small" onclick="askClaude('${id}')">Claude에게 물어보기</button>`}<button class="btn small" onclick="copyAsk('${id}')">질문 복사</button></div></div>`;
+}
+function askLogHtml(id){return (askData.log[id]||[]).map(m=>`<div class="ask-msg ${m.role==="user"?"me":"ai"}">${askFmt(m.content||"")}${m.note?`<small>${esc(m.note)}</small>`:""}</div>`).join("")}
+function askDraw(id){
+  const el=document.getElementById("askLog");if(!el||el.dataset.id!==id)return;
+  el.innerHTML=askLogHtml(id);
+  const b=document.getElementById("askGo"),busy=askBusy===id;if(b){b.textContent=busy?"멈추기":"바로 물어보기";b.onclick=busy?askStop:()=>askHere(id)}
+}
+function askDraft(id,v){if(v)askData.draft[id]=v;else delete askData.draft[id];askSave()}
+function askStop(){if(askCtl)askCtl.abort()}
+async function askHere(id){
+  if(askBusy){toast("앞 질문에 답하는 중이에요.");return}
+  const box=document.getElementById("askQ"),q=QMAP.get(id);
+  const question=(box&&box.value.trim())||"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘.";
+  const log=askData.log[id]||(askData.log[id]=[]);
+  const past=log.filter(m=>m.content&&!m.note).slice(-8).map(m=>({role:m.role,content:m.content}));
+  const reply={role:"assistant",content:"",note:"생각하는 중이에요…"};
+  log.push({role:"user",content:question},reply);
+  if(box)box.value="";askDraft(id,"");
+  askBusy=id;askCtl=new AbortController();askDraw(id);
+  try{
+    const sample=await askSample;if(!sample)throw{code:"unavailable"};
+    let head=ASK_RULES,tools=null;
+    if(q.subject==="rc"){
+      const lec=await loadLecture();
+      if(lec){const lim=await sample.limits().catch(()=>null);head+=ASK_LECTURE+"\n\n[강의자료 정리본]\n"+lec.note;if(lim&&lim.tools&&lec.pages.length)tools=lectureTools(lec.pages)}
+    }
+    head+="\n\n"+askContext(id);
+    const opts={cache:false,signal:askCtl.signal,onText:({text})=>{reply.content=text;delete reply.note;askDraw(id)}};
+    if(tools)opts.tools=tools;
+    const r=await sample([{role:"user",content:head},...past,{role:"user",content:"[질문] "+question}],opts);
+    reply.content=r.text;delete reply.note;if(r.truncated)reply.note="답이 길어서 중간에 끊겼어요.";
+  }catch(e){
+    const code=e&&e.code;reply.content=(e&&e.text)||"";
+    reply.note=code==="unavailable"?"여기서는 바로 답을 받을 수 없어요. 질문 복사를 눌러 Claude에 붙여 넣어 주세요.":ASK_ERR[code]||"답을 받지 못했어요. 다시 물어봐 주세요.";
+    if(!reply.content)askDraft(id,question);
+  }
+  askBusy=null;askCtl=null;askSave();askDraw(id);
+  const b2=document.getElementById("askQ"),l=document.getElementById("askLog");if(b2&&l&&l.dataset.id===id&&!b2.value)b2.value=askData.draft[id]||"";
+}
+function askContext(id){const q=QMAP.get(id),a=state.session&&state.session.answers[id],L=["①","②","③","④","⑤"];
+return `[과목] ${q.subjectName} ${q.number}번\n[문제] ${q.question}\n[보기]\n${q.options.map((o,i)=>L[i]+" "+o).join("\n")}\n[정답] ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a&&!a.correct?`\n[내가 고른 답] ${L[a.selected]} ${q.options[a.selected]}`:""}\n[해설] ${q.explanation||"없음"}`}
+function askText(id){const mine=(document.getElementById("askQ")||{}).value||"";
+return `운항관리사 필기시험 공부 중인데 이 문제에 대해 궁금한 게 있어.\n\n${askContext(id)}\n\n[질문] ${mine.trim()||"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘."}`}
 function askClaude(id){const t=askText(id);const u="https://claude.ai/new?q="+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u}
 async function copyAsk(id){try{await navigator.clipboard.writeText(askText(id));toast("질문을 복사했어요. Claude 앱에 붙여 넣으세요.")}catch(e){toast("복사하지 못했어요.")}}
+/* 홈 화면 앱의 기록을 claude.ai 페이지로 옮기기 */
+const MOVE_URL="https://claude.ai/artifact/Nr9V3S26Wu77T1PAX6c5d8";
+function moveCard(){
+  return askInline?`<section class="card setting"><h3>홈 화면 앱 기록 가져오기</h3><p>홈 화면 앱의 설정에서 "기록 복사"를 누른 뒤, 여기에 붙여 넣으세요. 이 페이지의 기록은 붙여 넣은 기록으로 바뀝니다.</p><div class="askbox"><textarea id="moveIn" rows="2" placeholder="복사한 기록 붙여 넣기"></textarea><div class="inline"><button class="btn" onclick="moveImport()">기록 가져오기</button></div></div></section>`
+  :`<section class="card setting"><h3>Claude 페이지로 기록 옮기기</h3><p>Claude 페이지에서는 해설 아래에서 질문하면 바로 답이 나옵니다. "기록 복사"를 누른 뒤 Claude 페이지의 설정에 붙여 넣으세요.</p><div class="inline"><button class="btn" onclick="moveCopy()">기록 복사</button><a class="btn" style="text-decoration:none" href="${MOVE_URL}" target="_blank" rel="noopener">Claude 페이지 열기</a></div></section>`;
+}
+async function moveCopy(){
+  const progress={};Object.entries(state.progress).forEach(([k,p])=>{if(p&&(p.attempts||p.unsure))progress[k]=p});
+  try{await navigator.clipboard.writeText(JSON.stringify({app:"운항관리사필기_5과목",state:{...state,progress}}));toast("기록을 복사했어요. Claude 페이지의 설정에 붙여 넣으세요.")}catch(e){toast("복사하지 못했어요.")}
+}
+async function moveImport(){
+  let inc;
+  try{inc=JSON.parse(document.getElementById("moveIn").value.trim()).state;if(!inc||!inc.progress||typeof inc.progress!=="object"||!Array.isArray(inc.deleted))throw 0}
+  catch(e){showMsg("기록을 읽지 못했어요. 홈 화면 앱에서 \"기록 복사\"를 다시 누르고 전체를 붙여 넣어 주세요.");return}
+  if(!await ask("이 페이지의 기록을 가져온 기록으로 바꿀까요?"))return;
+  state={...defaultState(),...inc};save();document.documentElement.dataset.theme=state.theme||"dark";renderSettings();
+  toast(`기록을 가져왔어요. 푼 문제 ${Object.values(state.progress).filter(p=>p&&p.attempts).length}개`);
+}
 </script>
 </body>
 </html>
