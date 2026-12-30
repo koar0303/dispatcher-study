@@ -286,7 +286,7 @@ function setNav(view){
 }
 function stopTimer(){if(timerHandle){clearInterval(timerHandle);timerHandle=null}}
 function showView(view){
-  stopTimer();currentView=view;setNav(view);
+  stopTimer();currentView=view;setNav(view);shownScreen=view;
   if(view==="dashboard")renderDashboard();
   if(view==="manage")renderManage();
   if(view==="settings")renderSettings();
@@ -358,6 +358,15 @@ async function startMode(mode){
 }
 function resumeSession(){if(!state.session){toast("이어 풀 학습이 없습니다.");return}if(state.session.subject)state.subject=state.session.subject;renderQuiz()}
 async function discardAndStart(){if(!await ask("저장된 학습을 지우고 전체 문제를 처음부터 시작할까요?"))return;state.session=null;save();startMode("full")}
+/* 다른 문제로 넘어가면 맨 위부터 보이게. 아이패드에서는 내용이 짧아져도 스크롤 위치가 그대로 남을 수 있어서, 바꾸기 전과 후에 모두 올립니다. */
+let shownScreen="";
+function toTop(){document.querySelector(".app-shell").scrollIntoView({block:"start",behavior:"instant"});window.scrollTo({top:0,behavior:"instant"})}
+function screenChanged(key){
+  if(shownScreen===key)return;
+  shownScreen=key;
+  const f=document.activeElement;if(f&&f.id==="askQ")f.blur();
+  toTop();requestAnimationFrame(()=>{toTop();setTimeout(()=>{if(shownScreen===key&&window.scrollY>document.documentElement.scrollHeight-window.innerHeight)toTop()},250)});
+}
 function renderQuiz(){
   stopTimer();currentView="quiz";setNav("");
   const ses=state.session;if(!ses){showView("dashboard");return}
@@ -365,6 +374,7 @@ function renderQuiz(){
   if(ses.deadline&&Date.now()>=ses.deadline){finishSession(true);return}
   const id=ses.queue[ses.index],q=QMAP.get(id);
   if(!q||isDeleted(id)){ses.queue.splice(ses.index,1);save();if(!ses.queue.length){finishSession();return}renderQuiz();return}
+  screenChanged("q:"+id);
   const p=prog(id),ans=ses.answers[id];
   const pct=Math.round((ses.index+1)/ses.queue.length*100);
   const correctLabel=label(q.answerIndex);
@@ -431,7 +441,7 @@ function finishSession(auto=false){
   state.lastResult=result;state.session=null;save();renderResult(result);
 }
 function renderResult(r){
-  currentView="result";setNav("");
+  currentView="result";setNav("");screenChanged("result:"+Date.now());
   const rate=r.answered?Math.round(r.correct/r.answered*100):0;
   document.getElementById("app").innerHTML=`
     <section class="card result">
