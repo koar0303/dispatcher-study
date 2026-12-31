@@ -699,12 +699,12 @@ async function askHere(id){
   askBusy=null;askCtl=null;askSave();askDraw(id);
   const b2=document.getElementById("askQ"),l=document.getElementById("askLog");if(b2&&l&&l.dataset.id===id&&!b2.value)b2.value=askData.draft[id]||"";
 }
-function askContext(id){const q=QMAP.get(id),a=state.session&&state.session.answers[id],L=["①","②","③","④","⑤"];
-return `[과목] ${q.subjectName} ${q.number}번\n[문제] ${q.question}\n[보기]\n${q.options.map((o,i)=>L[i]+" "+o).join("\n")}\n[정답] ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a&&!a.correct?`\n[내가 고른 답] ${L[a.selected]} ${q.options[a.selected]}`:""}\n[해설] ${q.explanation||"없음"}`}
-function askText(id){const mine=(document.getElementById("askQ")||{}).value||"";
-return `운항관리사 필기시험 공부 중인데 이 문제에 대해 궁금한 게 있어.\n\n${askContext(id)}\n\n[질문] ${mine.trim()||"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘."}`}
+function askContext(id,hideAnswer){const q=QMAP.get(id),a=state.session&&state.session.answers[id],L=["①","②","③","④","⑤"];
+return `[과목] ${q.subjectName} ${q.number}번\n[문제] ${q.question}\n[보기]\n${q.options.map((o,i)=>L[i]+" "+o).join("\n")}${hideAnswer?"":`\n[정답] ${L[q.answerIndex]} ${q.options[q.answerIndex]}${a&&!a.correct?`\n[내가 고른 답] ${L[a.selected]} ${q.options[a.selected]}`:""}\n[해설] ${q.explanation||"없음"}`}`}
+function askText(id,hideAnswer){const mine=(document.getElementById("askQ")||{}).value||"";
+return `운항관리사 필기시험 공부 중인데 이 문제에 대해 궁금한 게 있어.\n\n${askContext(id,hideAnswer)}\n\n[질문] ${mine.trim()||(hideAnswer?"이 문제의 정답이 무엇인지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘.":"이 문제의 정답이 왜 이건지, 다른 보기는 왜 틀렸는지 쉽게 설명해 줘.")}`}
 function askClaude(id){const t=askText(id);const u="https://claude.ai/new?q="+encodeURIComponent(t);if(!window.open(u,"_blank"))location.href=u}
-async function copyAsk(id){try{await navigator.clipboard.writeText(askText(id));toast("질문을 복사했어요. Claude 앱에 붙여 넣으세요.")}catch(e){toast("복사하지 못했어요.")}}
+async function copyAsk(id){try{await navigator.clipboard.writeText(askText(id,true));toast("질문을 복사했어요. Claude 앱에 붙여 넣으세요.")}catch(e){toast("복사하지 못했어요.")}}
 /* 홈 화면 앱의 기록을 claude.ai 페이지로 옮기기 */
 const MOVE_URL="https://claude.ai/artifact/Nr9V3S26Wu77T1PAX6c5d8";
 function moveCard(){
